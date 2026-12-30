@@ -41,7 +41,7 @@ For rows marked GET/POST, GET lists the current user's records and POST submits 
 | ✓ Notification | `/#notifications` | `GET /api/notifications`, `POST /api/notifications/read` |
 | ✓ Change Password | `/#password` | `POST /api/auth/password` with current and password |
 | ✓ Withdraw Password | `/#withdraw-password` | `POST /api/auth/withdrawal-password` with current and password. Current is the login password on first setup and the withdrawal password thereafter |
-| ✓ MSB Certification | `/#msb` | `GET /api/me` returns the admin-managed demo MSB flag |
+| ✓ MSB Certification | `/#msb` | `GET /api/me` returns the admin-managed MSB flag |
 | ✓ Logout | Drawer | `POST /api/auth/logout` revokes sessions and clears the cookie |
 
 ## Administration
