@@ -143,7 +143,15 @@ async function render() {
   const live = ['home', 'trade', 'contract', 'loan', 'assets', 'converter'].includes(view)
   let paint
   try {
-    const [data, user] = await Promise.all([api(live ? 'markets' : 'markets/catalog'), api('session')])
+    let accountsOffline = false
+    const [data, user] = await Promise.all([
+      api(live ? 'markets' : 'markets/catalog'),
+      api('session').catch((error) => {
+        if (!['home', 'trade', 'contract'].includes(view) || error.status !== 503) throw error
+        accountsOffline = true
+        return null
+      }),
+    ])
     if (seq !== task) return
     me = user
     markets = data.markets
@@ -175,6 +183,13 @@ async function render() {
       if (seq !== task) return
       main.innerHTML = html
       paint = bindPage(markets, render)
+    }
+    if (accountsOffline) {
+      main.insertAdjacentHTML(
+        'afterbegin',
+        '<div class="note" role="status">Account services are temporarily unavailable. Showing public markets only. <button class="btn" id="retry-session">Retry</button></div>',
+      )
+      $('#retry-session').onclick = render
     }
     if (live && paint) stopQuotes = watchQuotes(data, paint)
     translate()
