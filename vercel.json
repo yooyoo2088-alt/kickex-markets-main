@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "express",
+  "buildCommand": "node prepare-public.js",
+  "functions": {
+    "server.js": {
+      "includeFiles": "lib/admin.html",
+      "maxDuration": 60
+    }
+  }
+}

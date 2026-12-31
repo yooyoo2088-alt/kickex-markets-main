@@ -325,3 +325,33 @@ test('exchange endpoints preserve transport values and reject unsupported symbol
   await user.get('/api/markets/XYZ/candles?period=1H').expect(400)
   await user.get('/api/markets/BTC/candles?period=invalid').expect(400)
 })
+test('serverless upload persists after reinitialization and remains private', async () => {
+  const hosted = () => request.agent(createApp(db, { ...conf, databaseUploads: true }, testFeed()))
+  const member = hosted()
+  const profile = { email: 'sample-image@example.test', password: pw }
+  await post(member, 'auth/register', profile).expect(201)
+  await member
+    .post('/api/kyc')
+    .set('X-KickEx', '1')
+    .field('firstName', 'Sample')
+    .field('lastName', 'User')
+    .field('country', 'Demo')
+    .field('idNumber', '123')
+    .attach('front', photo, 'front.png')
+    .attach('back', photo, 'back.png')
+    .expect(201)
+  const { front, back } = (await member.get('/api/kyc')).body
+  const fresh = hosted()
+  await post(fresh, 'auth/login', profile).expect(200)
+  for (const file of [front, back]) {
+    await fresh
+      .get('/api/files/' + file)
+      .expect(200)
+      .expect('Content-Type', /jpeg/)
+    await hosted()
+      .get('/api/files/' + file)
+      .expect(401)
+    const row = await db.collection('privateImages').findOne({ _id: file })
+    assert.notEqual(row.bytes.buffer.subarray(0, 2).toString('hex'), 'ffd8')
+  }
+})

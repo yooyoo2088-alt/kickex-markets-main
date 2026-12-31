@@ -21,7 +21,7 @@ All paths below use the site origin. API requests use the `/api` prefix, shown e
 
 ## Signed-in member workflows
 
-For rows marked GET/POST, GET lists the current user's records and POST submits the listed fields. Amounts are decimal strings. Images may be JPEG, PNG or WebP, up to 5 MB and 20 megapixels each.
+For rows marked GET/POST, GET lists the current user's records and POST submits the listed fields. Amounts are decimal strings. Images may be JPEG, PNG or WebP, up to 2 MB and 20 megapixels each.
 
 | Feature | Route | Endpoint and fields |
 | --- | --- | --- |
@@ -41,7 +41,7 @@ For rows marked GET/POST, GET lists the current user's records and POST submits 
 | ✓ Notification | `/#notifications` | `GET /api/notifications`, `POST /api/notifications/read` |
 | ✓ Change Password | `/#password` | `POST /api/auth/password` with current and password |
 | ✓ Withdraw Password | `/#withdraw-password` | `POST /api/auth/withdrawal-password` with current and password. Current is the login password on first setup and the withdrawal password thereafter |
-| ✓ MSB Certification | `/#msb` | `GET /api/me` returns the admin-managed MSB flag |
+| ✓ MSB Certification | `/#msb` | `GET /api/me` returns the admin-managed demo MSB flag |
 | ✓ Logout | Drawer | `POST /api/auth/logout` revokes sessions and clears the cookie |
 
 ## Administration
