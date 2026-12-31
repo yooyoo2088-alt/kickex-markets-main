@@ -1,3 +1,4 @@
+import { loanRates, loanMin, loanMax, loanQuote } from './loan-terms.js'
 import { preference, savePreference } from './preferences.js'
 import {
   $,
@@ -109,7 +110,6 @@ export async function records(kind) {
     orders: 'Spot orders',
     trades: 'Contract history',
     stakes: 'My stakes',
-    loans: 'My loans',
     allocations: 'My allocations',
     withdrawals: 'Withdrawal history',
     deposits: 'Deposit history',
@@ -146,7 +146,6 @@ export async function records(kind) {
             r.apy +
             '% APY' +
             (r.maturesAt ? '<br><small>Matures ' + date(r.maturesAt) + '</small>' : ''),
-          loans: r.amount + ' USDT · ' + r.collateral + ' ' + r.collateralAsset + ' collateral',
           allocations: r.units + ' ' + r.symbol + ' · ' + r.amount + ' USDT',
           deposits:
             r.amount +
@@ -285,6 +284,108 @@ async function assets(markets) {
     true,
   )
 }
+const loanMoney = (value) =>
+  Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 8 }) + ' USDT'
+const loanRange = loanMin.toLocaleString('en-US') + ' – ' + loanMax.toLocaleString('en-US') + ' USDT'
+
+function loanHistory(rows) {
+  const entries = rows.map((r) => {
+    const term = r.days ? e(r.days) + ' days · ' + e(r.interestPercent) + '%' : 'Interest-free'
+    const due = r.dueAt && r.status === 'approved' ? '<small>Due ' + date(r.dueAt) + '</small>' : ''
+    return `<div class="note" style="white-space:normal">
+      <div class="split"><strong>${loanMoney(r.amount)}</strong>${status(r.status)}</div>
+      <small>${date(r.createdAt)} · ${term}</small>
+      <dl>
+        <div><dt>Collateral</dt><dd>${e(r.collateral)} ${e(r.collateralAsset)}</dd></div>
+        <div><dt>Interest</dt><dd>${loanMoney(r.interest ?? 0)}</dd></div>
+        <div><dt>Total repayment</dt><dd>${loanMoney(r.totalRepayment ?? r.amount)}</dd></div>
+      </dl>${due}</div>`
+  })
+  return panel('My Loans', entries.join('') || empty('No loan orders'))
+}
+
+async function loanPage(me, assets) {
+  const rates = Object.entries(loanRates)
+  const choices = rates
+    .map(
+      ([days, rate], i) =>
+        `<label><input type="radio" name="days" value="${days}" ${i === 0 ? 'checked' : ''}>
+      <span>${days} days<b>${rate}%</b></span></label>`,
+    )
+    .join('')
+  const offer = `<section class="card pad stack" id="loan-offer">
+    <div class="split"><h2 class="inline" style="gap:9px">${coin('USDT', 25)} USDT Flexible Lending</h2><small>Demo</small></div>
+    <div class="split"><span class="muted">Loan amount</span><strong>${loanRange}</strong></div>
+    <div class="termgrid">${rates
+      .map(
+        ([days, rate]) =>
+          `<div class="note" style="flex:1;text-align:center;padding:14px 0"><strong class="green" style="font-size:20px">${rate}%</strong><br><small>${days} days</small></div>`,
+      )
+      .join('')}</div>
+    <p>Interest is charged once for the full term, starting when an admin approves the loan.</p>
+    <button class="btn primary" id="loan-apply" type="button">Apply Now ${ic('arrow-right', 17)}</button>
+  </section>`
+  const fields = `
+    <div class="split"><h2>USDT Flexible Lending</h2><button type="button" id="loan-back" class="green">${ic('arrow-left', 16)} Back</button></div>
+    <label>Loan amount (USDT)<input name="amount" inputmode="decimal" placeholder="${loanRange}" required>
+      <small class="validation" id="loan-limit"></small></label>
+    <div><span id="loan-term">Loan term</span><div class="termgrid" role="radiogroup" aria-labelledby="loan-term" style="margin-top:9px">${choices}</div></div>
+    <div class="two">
+      ${select('collateralAsset', 'Collateral asset', assets)}
+      ${input('collateral', 'Collateral amount', 'decimal', '0.00')}
+    </div>
+    <output class="muted" id="valuation"></output>
+    <dl class="note" aria-live="polite" style="padding:4px 16px;white-space:normal">
+      <div><dt>Loan amount</dt><dd id="loan-principal"></dd></div>
+      <div><dt>Interest <span id="loan-rate"></span></dt><dd id="loan-interest"></dd></div>
+      <div style="border-top:1px solid var(--border)"><dt>Total repayment</dt><dd class="green"><strong id="loan-total"></strong></dd></div>
+    </dl>
+    <small>Full-term interest applies even if repaid early. Collateral is returned on repayment.</small>`
+  const application = form('loans', fields, 'Confirm Application', '', 'class="card pad" hidden')
+  const history = me
+    ? loanHistory(await api('loans'))
+    : panel('My Loans', link('login/loan', 'Log in to view your loans'))
+  return intro('landmark', 'Loans', '', offer + application + history)
+}
+
+function bindLoan(loan, rate) {
+  const offer = $('#loan-offer')
+  const amount = loan.elements.amount
+  const update = () => {
+    const days = loan.elements.days.value
+    const quote = loanQuote(amount.value, days)
+    const invalid = amount.value !== '' && !quote
+    const error = invalid ? 'Enter ' + loanRange + ' with up to 8 decimal places.' : ''
+    amount.setCustomValidity(error)
+    $('#loan-limit').textContent = error
+    $('#loan-rate').textContent = '(' + loanRates[days] + '%)'
+    $('#loan-principal').textContent = loanMoney(quote ? amount.value : 0)
+    $('#loan-interest').textContent = loanMoney(quote?.interest ?? 0)
+    $('#loan-total').textContent = loanMoney(quote?.totalRepayment ?? 0)
+    const value = rate(loan.elements.collateralAsset.value)
+    const collateral = Number(loan.elements.collateral.value)
+    $('#valuation').textContent = value
+      ? 'Collateral value · ' +
+        loanMoney(Number.isFinite(collateral) && collateral > 0 ? collateral * value : 0)
+      : 'Quote unavailable · Retrying'
+    if (loan.ariaBusy !== 'true') $('button[type=submit]', loan).disabled = !value
+  }
+  $('#loan-apply').onclick = () => {
+    offer.hidden = true
+    loan.hidden = false
+    update()
+    amount.focus()
+  }
+  $('#loan-back').onclick = () => {
+    loan.hidden = true
+    offer.hidden = false
+    $('#loan-apply').focus()
+  }
+  loan.oninput = update
+  update()
+  return update
+}
+
 export async function page(view, me, markets, arg) {
   const assetsList = ['USDT', ...markets.map((m) => m.asset)]
   switch (view) {
@@ -298,22 +399,7 @@ export async function page(view, me, markets, arg) {
     case 'assets':
       return assets(markets)
     case 'loan':
-      return intro(
-        'landmark',
-        'Loan',
-        'Request an interest-free loan. Collateral is valued at the latest OKX price. An admin approves funding and records repayment.',
-        panel(
-          'Request a loan',
-          form(
-            'loans',
-            qty('USDT', 'Loan amount') +
-              select('collateralAsset', 'Collateral asset', assetsList.slice(1)) +
-              input('collateral', 'Collateral amount', 'decimal', '0.00') +
-              '<output class="muted" id="valuation"></output>',
-            'Request loan',
-          ),
-        ) + (me ? await history('loans') : ''),
-      )
+      return loanPage(me, assetsList.slice(1))
     case 'converter':
       return block(
         'arrow-right-left',
@@ -587,18 +673,7 @@ export function bindPage(markets, render) {
     return calc
   }
   const loan = $('[data-api=loans]')
-  if (loan) {
-    const update = () => {
-      const value = rate(loan.collateralAsset.value)
-      $('#valuation').textContent = value
-        ? 'Collateral value · ' + num((+loan.collateral.value || 0) * value) + ' USDT'
-        : 'Quote unavailable · Retrying'
-      if (loan.ariaBusy !== 'true') $('button[type=submit]', loan).disabled = !value
-    }
-    loan.oninput = update
-    update()
-    return update
-  }
+  if (loan) return bindLoan(loan, rate)
   const w = $('[data-api=withdrawals]')
   if (w) {
     const addr = w.addressId,

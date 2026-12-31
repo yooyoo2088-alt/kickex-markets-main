@@ -24,7 +24,8 @@ function nav(view) {
     link('contract', 'Contract') +
     '<div class="picker ' +
     (earn ? 'active' : '') +
-    '"><button id="earn" aria-expanded="false">Earn ' +
+    '"><button id="earn" aria-expanded="false">' +
+    (view === 'loan' ? 'Loan ' : 'Earn ') +
     ic('chevron-down', 15) +
     '</button><div class="flyout" hidden>' +
     link('staking', ic('coins') + 'Staking') +
