@@ -301,7 +301,7 @@ export async function page(view, me, markets, arg) {
       return intro(
         'landmark',
         'Loan',
-        'Request a zero-interest demo loan. Collateral is valued at the latest OKX price. An admin approves funding and records repayment.',
+        'Request an interest-free loan. Collateral is valued at the latest OKX price. An admin approves funding and records repayment.',
         panel(
           'Request a loan',
           form(
