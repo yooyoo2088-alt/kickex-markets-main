@@ -1,7 +1,7 @@
 {
   "name": "kickex",
   "version": "1.0.0",
-  "description": "KickEx simulated exchange with manually settled MongoDB ledger",
+  "description": "KickEx exchange with manually settled MongoDB ledger",
   "main": "server.js",
   "scripts": {
     "test": "node --test test/*.test.js",
