@@ -48,7 +48,7 @@ const form = (endpoint, fields, label, icon = '', extra = '') =>
   '</form>'
 const qty = (asset = 'USDT', label = 'Amount') =>
   input('amount', label + ' (' + asset + ')', 'decimal', '0.00')
-const risk = '<p class="note">Demo only. Use fictitious information and sample images.</p>'
+const risk = '<p class="note">Use your own details and clear photos.</p>'
 const panel = (name, content, cls = '') =>
   '<section class="pad card stack ' + cls + '"><h2>' + name + '</h2>' + content + '</section>'
 const intro = (icon, heading, description, content, wide = false) =>
@@ -96,7 +96,7 @@ function auth(view, arg) {
   return (
     '<div class="auth card stack pad"><img src="/mark.svg" width="43" alt=""><h1>' +
     data[0] +
-    '</h1><p>Live OKX prices with demo balances. Use test data only.</p>' +
+    '</h1><p>Live OKX prices. Sign in to trade.</p>' +
     form('auth/' + view, data[2], data[1]) +
     '<div class="muted">' +
     data[3] +
@@ -212,7 +212,7 @@ async function products(view, me) {
     stake ? 'layers' : 'rocket',
     stake ? 'Staking' : 'Initial Exchange Offerings',
     stake
-      ? 'Fixed terms begin on admin activation. Returns are simulated.'
+      ? 'Fixed terms begin on admin activation.'
       : 'Subscriptions are pending until an admin reviews your allocation.',
     body + (me ? await history(stake ? 'stakes' : 'allocations') : ''),
     true,
