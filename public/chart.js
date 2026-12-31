@@ -52,8 +52,13 @@ export function mountChart(m, candle = false, initial = candle ? '15m' : '24H') 
   const box = $('.chartbox'),
     host = $('.canvas', box)
   if (!host) return
+  if (!window.LightweightCharts?.createChart) {
+    $('.chart-load', box).textContent = 'Chart unavailable. Refresh to retry.'
+    for (const button of box.querySelectorAll('button')) button.disabled = true
+    return
+  }
   let color = m.change >= 0 ? '#00da88' : '#F6465D'
-  const chart = LightweightCharts.createChart(host, {
+  const chart = window.LightweightCharts.createChart(host, {
     width: host.clientWidth,
     height: host.clientHeight,
     layout: {
