@@ -1,10 +1,9 @@
 {
-  "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "express",
   "buildCommand": "node prepare-public.js",
   "functions": {
     "server.js": {
-      "includeFiles": "{lib/admin.html,node_modules/lightweight-charts/dist/lightweight-charts.standalone.production.js,node_modules/lucide-static/sprite.svg,node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2,node_modules/cryptocurrency-icons/svg/color/*.svg}",
+      "includeFiles": "lib/admin.html",
       "maxDuration": 60
     }
   },
