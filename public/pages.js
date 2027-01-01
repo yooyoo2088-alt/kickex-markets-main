@@ -330,11 +330,6 @@ async function loanPage(me, assets) {
     <label>Loan amount (USDT)<input name="amount" inputmode="decimal" placeholder="${loanRange}" required>
       <small class="validation" id="loan-limit"></small></label>
     <div><span id="loan-term">Loan term</span><div class="termgrid" role="radiogroup" aria-labelledby="loan-term" style="margin-top:9px">${choices}</div></div>
-    <div class="two">
-      ${select('collateralAsset', 'Collateral asset', assets)}
-      ${input('collateral', 'Collateral amount', 'decimal', '0.00')}
-    </div>
-    <output class="muted" id="valuation"></output>
     <dl class="note" aria-live="polite" style="padding:4px 16px;white-space:normal">
       <div><dt>Loan amount</dt><dd id="loan-principal"></dd></div>
       <div><dt>Interest <span id="loan-rate"></span></dt><dd id="loan-interest"></dd></div>
