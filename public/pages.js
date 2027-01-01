@@ -49,7 +49,7 @@ const form = (endpoint, fields, label, icon = '', extra = '') =>
   '</form>'
 const qty = (asset = 'USDT', label = 'Amount') =>
   input('amount', label + ' (' + asset + ')', 'decimal', '0.00')
-const risk = '<p class="note">Use your own details and clear photos.</p>'
+const risk = '<p class="note">Demo only. Use fictitious information and sample images.</p>'
 const panel = (name, content, cls = '') =>
   '<section class="pad card stack ' + cls + '"><h2>' + name + '</h2>' + content + '</section>'
 const intro = (icon, heading, description, content, wide = false) =>
@@ -69,11 +69,14 @@ const block = (icon, heading, description, content) =>
 const authFields = () =>
   input('email', 'Email', 'email', 'you@example.com') +
   input('password', 'Password', 'password', 'At least 8 characters')
+const agentNotice =
+  '<p class="note">Your referring agent can manage this demo account, view past and new requests, sample documents, card details and tickets, reset the withdrawal password and choose simulated contract outcomes. Use fictitious information only. You can turn access off in Profile.</p>'
 function auth(view, arg) {
+  const invite = /^[0-9a-f]{10}$/i.test(arg || '') ? arg.toUpperCase() : ''
   const suffix = arg ? '/' + encodeURIComponent(arg) : ''
   const data = {
     login: [
-      arg === 'admin' ? 'Admin login' : 'Welcome back',
+      arg === 'admin' ? 'Admin login' : arg === 'agent' ? 'Agent login' : 'Welcome back',
       'Log In',
       authFields() + link('forgot', 'Forgot password?'),
       'New to KickEx? ' + link('register', 'Sign Up'),
@@ -82,8 +85,15 @@ function auth(view, arg) {
       'Create account',
       'Sign Up',
       authFields() +
-        input('inviteCode', 'Invite code (optional)', 'text', 'Agent invite code', '', true),
-      'Already registered? ' + link('login' + suffix, 'Log In'),
+        input('inviteCode', 'Invite code (optional)', 'text', 'Agent invite code', invite, true) +
+        '<div id="referral-access" class="stack" hidden>' +
+        agentNotice +
+        select('agentAccess', 'Agent permissions', [
+          ['private', 'Share my UID only'],
+          ['allow', 'Allow demo account management'],
+        ]) +
+        '</div>',
+      'Already registered? ' + link('login' + (invite ? '' : suffix), 'Log In'),
     ],
     forgot: [
       'Reset password',
@@ -97,7 +107,7 @@ function auth(view, arg) {
   return (
     '<div class="auth card stack pad"><img src="/mark.svg" width="43" alt=""><h1>' +
     data[0] +
-    '</h1><p>Live OKX prices. Sign in to trade.</p>' +
+    '</h1><p>Live OKX prices with demo balances. Use test data only.</p>' +
     form('auth/' + view, data[2], data[1]) +
     '<div class="muted">' +
     data[3] +
@@ -211,7 +221,7 @@ async function products(view, me) {
     stake ? 'layers' : 'rocket',
     stake ? 'Staking' : 'Initial Exchange Offerings',
     stake
-      ? 'Fixed terms begin on admin activation.'
+      ? 'Fixed terms begin on admin activation. Returns are simulated.'
       : 'Subscriptions are pending until an admin reviews your allocation.',
     body + (me ? await history(stake ? 'stakes' : 'allocations') : ''),
     true,
@@ -296,7 +306,7 @@ function loanHistory(rows) {
       <div class="split"><strong>${loanMoney(r.amount)}</strong>${status(r.status)}</div>
       <small>${date(r.createdAt)} · ${term}</small>
       <dl>
-        <div><dt>Collateral</dt><dd>${e(r.collateral)} ${e(r.collateralAsset)}</dd></div>
+        ${r.collateralAsset && r.collateral ? `<div><dt>Collateral</dt><dd>${e(r.collateral)} ${e(r.collateralAsset)}</dd></div>` : ''}
         <div><dt>Interest</dt><dd>${loanMoney(r.interest ?? 0)}</dd></div>
         <div><dt>Total repayment</dt><dd>${loanMoney(r.totalRepayment ?? r.amount)}</dd></div>
       </dl>${due}</div>`
@@ -304,7 +314,7 @@ function loanHistory(rows) {
   return panel('My Loans', entries.join('') || empty('No loan orders'))
 }
 
-async function loanPage(me, assets) {
+async function loanPage(me) {
   const rates = Object.entries(loanRates)
   const choices = rates
     .map(
@@ -314,7 +324,7 @@ async function loanPage(me, assets) {
     )
     .join('')
   const offer = `<section class="card pad stack" id="loan-offer">
-    <div class="split"><h2 class="inline" style="gap:9px">${coin('USDT', 25)} USDT Flexible Lending</h2><small></small></div>
+    <div class="split"><h2 class="inline" style="gap:9px">${coin('USDT', 25)} USDT Flexible Lending</h2><small>Demo</small></div>
     <div class="split"><span class="muted">Loan amount</span><strong>${loanRange}</strong></div>
     <div class="termgrid">${rates
       .map(
@@ -335,7 +345,7 @@ async function loanPage(me, assets) {
       <div><dt>Interest <span id="loan-rate"></span></dt><dd id="loan-interest"></dd></div>
       <div style="border-top:1px solid var(--border)"><dt>Total repayment</dt><dd class="green"><strong id="loan-total"></strong></dd></div>
     </dl>
-    <small>Full-term interest applies even if repaid early. Collateral is returned on repayment.</small>`
+    <small>Demo application only. An admin reviews your request. Full-term interest applies even if repaid early.</small>`
   const application = form('loans', fields, 'Confirm Application', '', 'class="card pad" hidden')
   const history = me
     ? loanHistory(await api('loans'))
@@ -343,7 +353,7 @@ async function loanPage(me, assets) {
   return intro('landmark', 'Loans', '', offer + application + history)
 }
 
-function bindLoan(loan, rate) {
+function bindLoan(loan) {
   const offer = $('#loan-offer')
   const amount = loan.elements.amount
   const update = () => {
@@ -371,7 +381,6 @@ function bindLoan(loan, rate) {
   }
   loan.oninput = update
   update()
-  return update
 }
 
 export async function page(view, me, markets, arg) {
@@ -384,10 +393,23 @@ export async function page(view, me, markets, arg) {
     case 'staking':
     case 'ieo':
       return products(view, me)
+    case 'agent-access':
+      if (!me.referred) return block('users', 'Agent access', '', '<p>No referring agent.</p>')
+      return block(
+        'user-check',
+        'Agent access',
+        me.agentAccess ? 'Demo account management allowed' : 'Only your UID is shared',
+        agentNotice +
+          form(
+            'me/agent-access',
+            '<input type="hidden" name="enabled" value="' + !me.agentAccess + '">',
+            me.agentAccess ? 'Turn off agent access' : 'Allow demo account management',
+          ),
+      )
     case 'assets':
       return assets(markets)
     case 'loan':
-      return loanPage(me, assetsList.slice(1))
+      return loanPage(me)
     case 'converter':
       return block(
         'arrow-right-left',
@@ -407,7 +429,7 @@ export async function page(view, me, markets, arg) {
       return intro(
         'arrow-down-to-line',
         'Deposit',
-        'Use Real receipts only. Do not Attach fake screenshot.',
+        'Use sample receipts only. Do not send real funds.',
         panel(
           'Payment details',
           details({ asset: s.asset, network: s.network, paymentDetails: s.address }) +
@@ -570,9 +592,9 @@ export async function page(view, me, markets, arg) {
       return block(
         'badge-check',
         'MSB Certification',
-        'Account status',
+        'Demo account status',
         status(me.msb ? 'enabled' : 'disabled') +
-          '<p>This flag is managed by the administrator. It has regulatory and licensing effect.</p>',
+          '<p>This flag is managed by the demo administrator. It has no regulatory or licensing effect.</p>',
       )
     case 'language':
       return block(
@@ -596,7 +618,7 @@ export async function page(view, me, markets, arg) {
         'Frequently asked questions',
         panel(
           'How do requests work?',
-          '<p>Market prices come from OKX. Orders and funds are settled by an administrator. Requests reserve the amount until an administrator acts. See Assets for balances and completed transactions.</p><p>Use your recovery code to reset a forgotten login password. Contact support to request a withdrawal password reset.</p>',
+          '<p>Market prices come from OKX. Orders and funds are for practice only. Requests reserve the amount until an administrator acts. See Assets for balances and completed transactions.</p><p>Use your recovery code to reset a forgotten login password. Contact support to request a withdrawal password reset.</p>',
         ) +
           (me
             ? panel(
@@ -615,7 +637,13 @@ export async function page(view, me, markets, arg) {
                       '<p>' +
                       e(t.message) +
                       '</p>' +
-                      (t.reply ? '<div class="note">Support · ' + e(t.reply) + '</div>' : ''),
+                      (t.reply
+                        ? '<div class="note">' +
+                          e(t.repliedBy || 'Support') +
+                          ' · ' +
+                          e(t.reply) +
+                          '</div>'
+                        : ''),
                   ),
                 )
                 .join('')
@@ -626,6 +654,15 @@ export async function page(view, me, markets, arg) {
   }
 }
 export function bindPage(markets, render) {
+  const invite = $('input[name=inviteCode]')
+  if (invite) {
+    const syncInvite = () => {
+      $('#referral-access').hidden = !invite.value.trim()
+      $('select[name=agentAccess]').value = 'private'
+    }
+    invite.oninput = syncInvite
+    syncInvite()
+  }
   const rate = (asset) => (asset === 'USDT' ? 1 : markets.find((m) => m.asset === asset).price)
   const estimate = $('#estimate')
   if (estimate) {
@@ -661,7 +698,7 @@ export function bindPage(markets, render) {
     return calc
   }
   const loan = $('[data-api=loans]')
-  if (loan) return bindLoan(loan, rate)
+  if (loan) return bindLoan(loan)
   const w = $('[data-api=withdrawals]')
   if (w) {
     const addr = w.addressId,

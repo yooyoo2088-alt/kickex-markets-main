@@ -17,7 +17,28 @@ import {
   modal,
   toast,
 } from './ui.js'
+const isAgent = location.pathname.toLowerCase() === '/agent.html'
+const role = isAgent ? 'agent' : 'admin'
+const panel = async (path, body, method) => {
+  try {
+    return await api(role + '/' + path, body, method)
+  } catch (err) {
+    if (err.status === 401) location.replace('/index.html#login/' + role)
+    if (isAgent && err.status === 403) location.replace('/index.html#home')
+    throw err
+  }
+}
 const tabs = ['Users', 'Money', 'Products', 'Cards', 'Support']
+if (!isAgent) tabs.push('Agent activity')
+if (isAgent) {
+  document.title = 'KickEx · Agent panel'
+  $('h1').textContent = 'Agent panel'
+  $('body').classList.add('agent')
+  const css = document.createElement('link')
+  css.rel = 'stylesheet'
+  css.href = '/agent.css'
+  document.head.append(css)
+}
 const root = $('#content')
 $('header').innerHTML =
   '<div class="top">' +
@@ -74,6 +95,15 @@ const image = (ref) =>
 const inspect = (name, url) =>
   '<button class="btn" data-inspect="' + url + '">' + ic('eye', 16) + name + '</button>'
 function userCard(u) {
+  if (isAgent && !u.agentAccess)
+    return card(
+      '<div class="split"><h3>UID ' +
+        e(u.uid) +
+        '</h3>' +
+        status('private') +
+        '</div>' +
+        '<p>This member shares only their UID. They can grant management access in Profile → Agent access.</p>',
+    )
   const url = 'users/' + u._id
   const update = (label, key, value, style) => action(label, url, { action: key, value }, style)
   return card(
@@ -85,7 +115,7 @@ function userCard(u) {
       details({
         UID: u.uid,
         role: u.admin ? 'Admin' : u.agent ? 'Agent' : 'Member',
-        inviteCode: u.inviteCode,
+        ...(!isAgent ? { inviteCode: u.inviteCode } : {}),
         msb: u.msb ? 'Enabled' : 'Disabled',
         ...(u.invitedBy ? { invitedBy: users.find((v) => v._id === u.invitedBy)?.uid } : {}),
       }) +
@@ -102,7 +132,9 @@ function userCard(u) {
         ? update('Approve KYC', 'kyc', 'approved', 'primary') + update('Reject KYC', 'kyc', 'rejected')
         : '') +
       update(u.msb ? 'Disable MSB' : 'Enable MSB', 'msb', !u.msb) +
-      (!u.agent ? update('Promote to agent', 'agent', true) : '') +
+      (isAgent || u.admin
+        ? ''
+        : update(u.agent ? 'Remove agent access' : 'Promote to agent', 'agent', !u.agent)) +
       (u.hasWithdrawalPassword ? update('Reset withdrawal password', 'reset', true) : '') +
       '</div>',
   )
@@ -130,7 +162,7 @@ function queue(kind, rows) {
           '</small>' +
           details(values) +
           (proof ? image(proof) : '') +
-          (kind === 'tickets'
+          (kind === 'tickets' && (!isAgent || s === 'pending')
             ? '<form data-path="' +
               path +
               '/reply">' +
@@ -233,43 +265,91 @@ function manage(kind, data) {
       .join(''),
   )
 }
+function overview(me) {
+  const link = location.origin + '/index.html#register/' + encodeURIComponent(me.inviteCode)
+  const count = users.filter((u) => u.agentAccess).length
+  return `<section class="agent-summary card">
+    <div class="agent-stat"><small>${ic('users', 17)} Direct referrals</small>
+      <strong>${users.length}</strong></div>
+    <div class="agent-stat"><small>${ic('user-check', 17)} Managed accounts</small>
+      <strong>${count}</strong></div>
+    <div class="agent-link"><div class="split"><h3>Invite link</h3>
+      <span class="green">${e(me.inviteCode)}</span></div>
+      <div class="row"><input readonly aria-label="Invite link" value="${e(link)}">
+      <button class="btn primary" id="copy-invite">${ic('copy', 16)} Copy link</button></div>
+    </div></section>
+    <small>Demo accounts only · Your decisions are visible to the administrator. Never request real funds or personal documents.</small>`
+}
+function activity(records) {
+  const name = (id) => e(users.find((u) => u._id === id)?.email || 'Unavailable')
+  return (
+    '<h2>Last 100 agent actions</h2>' +
+    (records.length
+      ? '<div class="card pad stack">' +
+        records
+          .map(
+            (r) =>
+              '<div class="split break"><div><strong>' +
+              name(r.agentId) +
+              '</strong> → ' +
+              name(r.userId) +
+              '</div><span class="green">' +
+              e(r.action) +
+              '</span><small>' +
+              date(r.createdAt) +
+              '</small></div>',
+          )
+          .join('') +
+        '</div>'
+      : empty('No agent actions yet'))
+  )
+}
 async function render() {
   const task = ++sequence
-  const tab = tabs.find((t) => t.toLowerCase() === location.hash.slice(1)) || 'Users'
+  const key = (t) => t.toLowerCase().replaceAll(' ', '-')
+  const tab = tabs.find((t) => key(t) === location.hash.slice(1)) || 'Users'
   $('.tabs').innerHTML = tabs
     .map(
       (t) =>
-        '<button data-tab="' +
-        t.toLowerCase() +
-        '" class="' +
-        (t === tab ? 'on' : '') +
-        '">' +
-        t +
-        '</button>',
+        '<button data-tab="' + key(t) + '" class="' + (t === tab ? 'on' : '') + '">' + t + '</button>',
     )
     .join('')
   for (const b of $$('[data-tab]')) b.onclick = () => (location.hash = b.dataset.tab)
   const kinds = {
     Users: [],
     Money: ['deposits', 'withdrawals', 'addresses', 'transactions'],
-    Products: ['trades', 'orders', 'stakes', 'loans', 'allocations', 'products', 'offerings'],
+    Products: [
+      'trades',
+      'orders',
+      'stakes',
+      'loans',
+      'allocations',
+      ...(isAgent ? [] : ['products', 'offerings']),
+    ],
+    'Agent activity': ['activity'],
     Cards: ['cards'],
     Support: ['tickets'],
   }[tab]
   try {
     const [people, data, ...records] = await Promise.all([
-      api('admin/users'),
-      api(tab === 'Money' ? 'markets' : 'markets/catalog'),
-      ...kinds.map((k) => api('admin/' + k)),
-      ...(tab === 'Money' ? [api('settings/deposit')] : []),
+      panel('users'),
+      isAgent ? api('me') : api(tab === 'Money' ? 'markets' : 'markets/catalog'),
+      ...kinds.map((k) => panel(k)),
+      ...(!isAgent && tab === 'Money' ? [api('settings/deposit')] : []),
     ])
     if (task !== sequence) return
     users = people
-    markets = data.markets
+    markets = data.markets || []
     assets = ['USDT', ...markets.map((m) => m.asset)]
     root.innerHTML =
-      (tab === 'Users' ? section('Accounts', users.map(userCard).join('')) : '') +
-      (tab === 'Money'
+      (isAgent ? overview(data) : '') +
+      (tab === 'Users'
+        ? section(
+            isAgent ? 'My referrals' : 'Accounts',
+            users.map(userCard).join('') || empty('No direct referrals yet'),
+          )
+        : '') +
+      (!isAgent && tab === 'Money'
         ? '<div class="queue">' +
           settingsForm(records.at(-1)) +
           '<section class="card pad stack" id="pricing">' +
@@ -278,21 +358,36 @@ async function render() {
         : '') +
       kinds
         .map((k, i) =>
-          ['products', 'offerings'].includes(k) ? manage(k, records[i]) : queue(k, records[i]),
+          k === 'activity'
+            ? activity(records[i])
+            : ['products', 'offerings'].includes(k)
+              ? manage(k, records[i])
+              : queue(k, records[i]),
         )
         .join('')
     function bind() {
+      if (isAgent)
+        $('#copy-invite').onclick = async () => {
+          const input = $('.agent-link input')
+          try {
+            await navigator.clipboard.writeText(input.value)
+            toast('Invite link copied')
+          } catch {
+            input.select()
+            toast('Link selected. Copy it from the field.')
+          }
+        }
       forms('form[data-path]', async (f, b) => {
         if ('active' in b) b.active = b.active === 'true'
-        await api('admin/' + f.dataset.path, b, f.dataset.method || 'POST')
+        await panel(f.dataset.path, b, f.dataset.method || 'POST')
         toast('Saved')
         await render()
       })
     }
     bind()
   } catch (err) {
-    if (err.status === 401) location.replace('/#login/admin')
-    else root.innerHTML = '<p class="error">' + e(err.message) + '</p>'
+    if (task !== sequence) return
+    root.innerHTML = '<p class="error">' + e(err.message) + '</p>'
   }
 }
 root.onclick = async (ev) => {
@@ -300,7 +395,7 @@ root.onclick = async (ev) => {
   if (!b) return
   try {
     if (b.dataset.inspect) {
-      const { front, back, ...info } = await api('admin/' + b.dataset.inspect)
+      const { front, back, ...info } = await panel(b.dataset.inspect)
       modal(
         '<h2>Verification details</h2>' +
           details(info) +
@@ -327,7 +422,7 @@ root.onclick = async (ev) => {
         const btn = ev.currentTarget
         btn.disabled = true
         try {
-          await api('admin/' + path, body, path.startsWith('users/') ? 'PATCH' : 'POST')
+          await panel(path, body, path.startsWith('users/') ? 'PATCH' : 'POST')
           d.close()
           toast('Decision recorded')
           await render()
@@ -340,6 +435,20 @@ root.onclick = async (ev) => {
   } catch (err) {
     toast(err.message)
   }
+}
+if (isAgent) {
+  window.addEventListener('pageshow', (ev) => {
+    if (ev.persisted) location.reload()
+  })
+  document.addEventListener('visibilitychange', async () => {
+    if (document.hidden) return
+    try {
+      const me = await api('session')
+      if (!me?.agent) location.replace('/index.html#home')
+    } catch {
+      root.innerHTML = '<p>Unable to verify access. Refresh to try again.</p>'
+    }
+  })
 }
 $('#refresh').onclick = render
 window.addEventListener('hashchange', () => {

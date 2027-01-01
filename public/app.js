@@ -67,6 +67,7 @@ function drawer() {
     ['kyc', 'scan-face', 'Real Name Authentication'],
     ['msb', 'badge-check', 'MSB Certification'],
   ]
+  if (me?.referred) links.unshift(['agent-access', 'user-check', 'Agent access'])
   const d = modal(
     (me
       ? '<div class="profile"><b class="avatar">' +
@@ -75,6 +76,9 @@ function drawer() {
         e(me.email) +
         '</h2></div>' +
         details({ UID: me.uid, inviteCode: me.inviteCode, creditScore: me.creditScore }) +
+        (me.agent
+          ? '<a class="btn primary" href="/agent.html">' + ic('users') + 'Agent panel</a>'
+          : '') +
         (me.admin ? '<a class="btn primary" href="/admin.html">Admin panel</a>' : '')
       : '<h2>Profile</h2><div class="two"><a href="#login" class="btn">Log In</a><a href="#register" class="btn primary">Sign Up</a></div>') +
       '<div class="drawerlinks">' +
@@ -141,7 +145,7 @@ async function render() {
   $('#dialog').close()
   removeChart()
   stopQuotes?.()
-  const live = ['home', 'trade', 'contract', 'loan', 'assets', 'converter'].includes(view)
+  const live = ['home', 'trade', 'contract', 'assets', 'converter'].includes(view)
   let paint
   try {
     let accountsOffline = false
@@ -185,6 +189,12 @@ async function render() {
       main.innerHTML = html
       paint = bindPage(markets, render)
     }
+    if (me?.agentAccess) {
+      main.insertAdjacentHTML(
+        'afterbegin',
+        '<p class="note">Demo account · Your referring agent can review your requests and choose simulated contract results. <a class="green" href="#agent-access">Manage access</a></p>',
+      )
+    }
     if (accountsOffline) {
       main.insertAdjacentHTML(
         'afterbegin',
@@ -211,6 +221,7 @@ async function render() {
         }
         if (!valid) return
       }
+      if (path === 'me/agent-access') b.enabled = b.enabled === 'true'
       if (path === 'trades') b.side = submitter.value
       const result = await api(path, ['kyc', 'deposits'].includes(path) ? payload : b)
       if (result.recoveryCode) {
@@ -227,14 +238,22 @@ async function render() {
         }
       } else if (path === 'auth/login') {
         if (arg === 'admin' && result.user.admin) location.assign('/admin.html')
-        else go(arg && arg !== 'admin' ? arg : 'home')
+        else if (arg === 'agent') {
+          if (result.user.agent) location.assign('/agent.html')
+          else {
+            toast('Agent access is required. Contact the administrator.')
+            go('home')
+          }
+        } else go(arg && arg !== 'admin' ? arg : 'home')
       } else {
         toast(
-          path.startsWith('auth/')
-            ? 'Password saved.'
-            : path === 'tickets'
-              ? 'Ticket sent.'
-              : 'Submitted for admin review.',
+          path === 'me/agent-access'
+            ? 'Agent access updated.'
+            : path.startsWith('auth/')
+              ? 'Password saved.'
+              : path === 'tickets'
+                ? 'Ticket sent.'
+                : 'Submitted for admin review.',
         )
         await render()
       }
