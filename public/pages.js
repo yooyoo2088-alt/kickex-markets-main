@@ -49,7 +49,7 @@ const form = (endpoint, fields, label, icon = '', extra = '') =>
   '</form>'
 const qty = (asset = 'USDT', label = 'Amount') =>
   input('amount', label + ' (' + asset + ')', 'decimal', '0.00')
-const risk = '<p class="note">All submitted information and screenshots must be genuine.</p>'
+const risk = '<p class="note">All submitted information must be genuine.</p>'
 const panel = (name, content, cls = '') =>
   '<section class="pad card stack ' + cls + '"><h2>' + name + '</h2>' + content + '</section>'
 const intro = (icon, heading, description, content, wide = false) =>
