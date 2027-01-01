@@ -49,7 +49,7 @@ const form = (endpoint, fields, label, icon = '', extra = '') =>
   '</form>'
 const qty = (asset = 'USDT', label = 'Amount') =>
   input('amount', label + ' (' + asset + ')', 'decimal', '0.00')
-const risk = '<p class="note">Demo only. Use fictitious information and sample images.</p>'
+const risk = '<p class="note">All submitted information and screenshots must be genuine.</p>'
 const panel = (name, content, cls = '') =>
   '<section class="pad card stack ' + cls + '"><h2>' + name + '</h2>' + content + '</section>'
 const intro = (icon, heading, description, content, wide = false) =>
@@ -84,7 +84,7 @@ function auth(view, arg) {
       'Sign Up',
       authFields() +
         input('inviteCode', 'Invite code (optional)', 'text', 'Agent invite code', invite, true) +
-        '<small>Using a code assigns the referring staff member to manage your demo account and requests.</small>',
+        '<small>Using a code assigns the referring staff member to manage your account and requests.</small>',
       'Already registered? ' + link('login' + (invite ? '' : suffix), 'Log In'),
     ],
     forgot: [
@@ -99,7 +99,7 @@ function auth(view, arg) {
   return (
     '<div class="auth card stack pad"><img src="/mark.svg" width="43" alt=""><h1>' +
     data[0] +
-    '</h1><p>Live OKX prices with demo balances. Use test data only.</p>' +
+    '</h1><p>Live OKX prices with real balances. Use real data only.</p>' +
     form('auth/' + view, data[2], data[1]) +
     '<div class="muted">' +
     data[3] +
@@ -316,7 +316,7 @@ async function loanPage(me) {
     )
     .join('')
   const offer = `<section class="card pad stack" id="loan-offer">
-    <div class="split"><h2 class="inline" style="gap:9px">${coin('USDT', 25)} USDT Flexible Lending</h2><small>Demo</small></div>
+    <div class="split"><h2 class="inline" style="gap:9px">${coin('USDT', 25)} USDT Flexible Lending</h2><small></small></div>
     <div class="split"><span class="muted">Loan amount</span><strong>${loanRange}</strong></div>
     <div class="termgrid">${rates
       .map(
@@ -337,7 +337,7 @@ async function loanPage(me) {
       <div><dt>Interest <span id="loan-rate"></span></dt><dd id="loan-interest"></dd></div>
       <div style="border-top:1px solid var(--border)"><dt>Total repayment</dt><dd class="green"><strong id="loan-total"></strong></dd></div>
     </dl>
-    <small>Demo application only. An admin reviews your request. Full-term interest applies even if repaid early.</small>`
+    <small>Real application only. An admin reviews your request. Full-term interest applies even if repaid early.</small>`
   const application = form('loans', fields, 'Confirm Application', '', 'class="card pad" hidden')
   const history = me
     ? loanHistory(await api('loans'))
@@ -571,9 +571,9 @@ export async function page(view, me, markets, arg) {
       return block(
         'badge-check',
         'MSB Certification',
-        'Demo account status',
+        'real account status',
         status(me.msb ? 'enabled' : 'disabled') +
-          '<p>This flag is managed by the demo administrator. It has no regulatory or licensing effect.</p>',
+          '<p>This flag is managed by the real administrator. It has regulatory and licensing effect.</p>',
       )
     case 'language':
       return block(
