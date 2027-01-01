@@ -407,7 +407,7 @@ export async function page(view, me, markets, arg) {
       return intro(
         'arrow-down-to-line',
         'Deposit',
-        'Use sample receipts only. Do not send real funds.',
+        'Use Real receipts only. Do not Attach fake screenshot.',
         panel(
           'Payment details',
           details({ asset: s.asset, network: s.network, paymentDetails: s.address }) +
