@@ -229,7 +229,7 @@ async function assets(markets) {
   return intro(
     'wallet',
     'Assets',
-    'Only admin-settled transactions affect your balance.',
+    'Your balance updates once transactions are verified.',
     '<section class="card pad hero balance"><div><small>Estimated value · OKX spot · USDT</small><h1 id="estimate" data-holdings="' +
       e(JSON.stringify(holdings)) +
       '">' +
