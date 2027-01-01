@@ -213,7 +213,7 @@ async function products(view, me) {
     stake ? 'layers' : 'rocket',
     stake ? 'Staking' : 'Initial Exchange Offerings',
     stake
-      ? 'Fixed terms begin on admin activation. Returns are simulated.'
+      ? 'Fixed staking terms begin upon Administrator activation. Rewards are real payouts.'
       : 'Subscriptions are pending until an admin reviews your allocation.',
     body + (me ? await history(stake ? 'stakes' : 'allocations') : ''),
     true,
