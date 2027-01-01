@@ -357,13 +357,6 @@ function bindLoan(loan, rate) {
     $('#loan-principal').textContent = loanMoney(quote ? amount.value : 0)
     $('#loan-interest').textContent = loanMoney(quote?.interest ?? 0)
     $('#loan-total').textContent = loanMoney(quote?.totalRepayment ?? 0)
-    const value = rate(loan.elements.collateralAsset.value)
-    const collateral = Number(loan.elements.collateral.value)
-    $('#valuation').textContent = value
-      ? 'Collateral value · ' +
-        loanMoney(Number.isFinite(collateral) && collateral > 0 ? collateral * value : 0)
-      : 'Quote unavailable · Retrying'
-    if (loan.ariaBusy !== 'true') $('button[type=submit]', loan).disabled = !value
   }
   $('#loan-apply').onclick = () => {
     offer.hidden = true
