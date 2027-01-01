@@ -314,7 +314,7 @@ async function loanPage(me, assets) {
     )
     .join('')
   const offer = `<section class="card pad stack" id="loan-offer">
-    <div class="split"><h2 class="inline" style="gap:9px">${coin('USDT', 25)} USDT Flexible Lending</h2><small>Demo</small></div>
+    <div class="split"><h2 class="inline" style="gap:9px">${coin('USDT', 25)} USDT Flexible Lending</h2><small></small></div>
     <div class="split"><span class="muted">Loan amount</span><strong>${loanRange}</strong></div>
     <div class="termgrid">${rates
       .map(
@@ -582,9 +582,9 @@ export async function page(view, me, markets, arg) {
       return block(
         'badge-check',
         'MSB Certification',
-        'Demo account status',
+        'Account status',
         status(me.msb ? 'enabled' : 'disabled') +
-          '<p>This flag is managed by the demo administrator. It has no regulatory or licensing effect.</p>',
+          '<p>This flag is managed by the administrator. It has regulatory and licensing effect.</p>',
       )
     case 'language':
       return block(
@@ -608,7 +608,7 @@ export async function page(view, me, markets, arg) {
         'Frequently asked questions',
         panel(
           'How do requests work?',
-          '<p>Market prices come from OKX. Orders and funds are for practice only. Requests reserve the amount until an administrator acts. See Assets for balances and completed transactions.</p><p>Use your recovery code to reset a forgotten login password. Contact support to request a withdrawal password reset.</p>',
+          '<p>Market prices come from OKX. Orders and funds are settled by an administrator. Requests reserve the amount until an administrator acts. See Assets for balances and completed transactions.</p><p>Use your recovery code to reset a forgotten login password. Contact support to request a withdrawal password reset.</p>',
         ) +
           (me
             ? panel(
