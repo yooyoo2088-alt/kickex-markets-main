@@ -95,15 +95,6 @@ const image = (ref) =>
 const inspect = (name, url) =>
   '<button class="btn" data-inspect="' + url + '">' + ic('eye', 16) + name + '</button>'
 function userCard(u) {
-  if (isAgent && !u.agentAccess)
-    return card(
-      '<div class="split"><h3>UID ' +
-        e(u.uid) +
-        '</h3>' +
-        status('private') +
-        '</div>' +
-        '<p>This member shares only their UID. They can grant management access in Profile → Agent access.</p>',
-    )
   const url = 'users/' + u._id
   const update = (label, key, value, style) => action(label, url, { action: key, value }, style)
   return card(
@@ -115,7 +106,7 @@ function userCard(u) {
       details({
         UID: u.uid,
         role: u.admin ? 'Admin' : u.agent ? 'Agent' : 'Member',
-        ...(!isAgent ? { inviteCode: u.inviteCode } : {}),
+        inviteCode: u.inviteCode,
         msb: u.msb ? 'Enabled' : 'Disabled',
         ...(u.invitedBy ? { invitedBy: users.find((v) => v._id === u.invitedBy)?.uid } : {}),
       }) +
@@ -127,7 +118,11 @@ function userCard(u) {
       button('Save') +
       '</div></form>' +
       '<div class="row">' +
-      (u.front ? inspect('View ID', url + '/kyc') : '') +
+      (isAgent && u.kycStatus !== 'unverified'
+        ? inspect('Review details', url + '/kyc')
+        : u.front
+          ? inspect('View ID', url + '/kyc')
+          : '') +
       (u.kycStatus === 'pending'
         ? update('Approve KYC', 'kyc', 'approved', 'primary') + update('Reject KYC', 'kyc', 'rejected')
         : '') +
@@ -135,14 +130,14 @@ function userCard(u) {
       (isAgent || u.admin
         ? ''
         : update(u.agent ? 'Remove agent access' : 'Promote to agent', 'agent', !u.agent)) +
-      (u.hasWithdrawalPassword ? update('Reset withdrawal password', 'reset', true) : '') +
+      (!isAgent && u.hasWithdrawalPassword ? update('Reset withdrawal password', 'reset', true) : '') +
       '</div>',
   )
 }
 function queue(kind, rows) {
   if (!rows.length)
     return '<div class="card pad"><h2>' + labels[kind] + '</h2>' + empty('No records yet') + '</div>'
-  const actions = (r) => decisions[kind]?.[r.status] || []
+  const actions = (r) => (isAgent && kind === 'trades' ? [] : decisions[kind]?.[r.status] || [])
   const body = rows
     .sort((a, b) => Number(!!actions(b).length) - Number(!!actions(a).length))
     .map((r) => {
@@ -267,11 +262,11 @@ function manage(kind, data) {
 }
 function overview(me) {
   const link = location.origin + '/index.html#register/' + encodeURIComponent(me.inviteCode)
-  const count = users.filter((u) => u.agentAccess).length
+  const count = users.filter((u) => u.kycStatus === 'pending').length
   return `<section class="agent-summary card">
     <div class="agent-stat"><small>${ic('users', 17)} Direct referrals</small>
       <strong>${users.length}</strong></div>
-    <div class="agent-stat"><small>${ic('user-check', 17)} Managed accounts</small>
+    <div class="agent-stat"><small>${ic('user-check', 17)} Pending KYC</small>
       <strong>${count}</strong></div>
     <div class="agent-link"><div class="split"><h3>Invite link</h3>
       <span class="green">${e(me.inviteCode)}</span></div>

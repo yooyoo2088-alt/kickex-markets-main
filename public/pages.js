@@ -69,8 +69,6 @@ const block = (icon, heading, description, content) =>
 const authFields = () =>
   input('email', 'Email', 'email', 'you@example.com') +
   input('password', 'Password', 'password', 'At least 8 characters')
-const agentNotice =
-  '<p class="note">Your referring agent can manage this demo account, view past and new requests, sample documents, card details and tickets, reset the withdrawal password and choose simulated contract outcomes. Use fictitious information only. You can turn access off in Profile.</p>'
 function auth(view, arg) {
   const invite = /^[0-9a-f]{10}$/i.test(arg || '') ? arg.toUpperCase() : ''
   const suffix = arg ? '/' + encodeURIComponent(arg) : ''
@@ -86,13 +84,7 @@ function auth(view, arg) {
       'Sign Up',
       authFields() +
         input('inviteCode', 'Invite code (optional)', 'text', 'Agent invite code', invite, true) +
-        '<div id="referral-access" class="stack" hidden>' +
-        agentNotice +
-        select('agentAccess', 'Agent permissions', [
-          ['private', 'Share my UID only'],
-          ['allow', 'Allow demo account management'],
-        ]) +
-        '</div>',
+        '<small>Using a code assigns the referring staff member to manage your demo account and requests.</small>',
       'Already registered? ' + link('login' + (invite ? '' : suffix), 'Log In'),
     ],
     forgot: [
@@ -393,19 +385,6 @@ export async function page(view, me, markets, arg) {
     case 'staking':
     case 'ieo':
       return products(view, me)
-    case 'agent-access':
-      if (!me.referred) return block('users', 'Agent access', '', '<p>No referring agent.</p>')
-      return block(
-        'user-check',
-        'Agent access',
-        me.agentAccess ? 'Demo account management allowed' : 'Only your UID is shared',
-        agentNotice +
-          form(
-            'me/agent-access',
-            '<input type="hidden" name="enabled" value="' + !me.agentAccess + '">',
-            me.agentAccess ? 'Turn off agent access' : 'Allow demo account management',
-          ),
-      )
     case 'assets':
       return assets(markets)
     case 'loan':
@@ -654,15 +633,6 @@ export async function page(view, me, markets, arg) {
   }
 }
 export function bindPage(markets, render) {
-  const invite = $('input[name=inviteCode]')
-  if (invite) {
-    const syncInvite = () => {
-      $('#referral-access').hidden = !invite.value.trim()
-      $('select[name=agentAccess]').value = 'private'
-    }
-    invite.oninput = syncInvite
-    syncInvite()
-  }
   const rate = (asset) => (asset === 'USDT' ? 1 : markets.find((m) => m.asset === asset).price)
   const estimate = $('#estimate')
   if (estimate) {

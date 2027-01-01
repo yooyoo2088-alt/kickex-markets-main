@@ -67,7 +67,6 @@ function drawer() {
     ['kyc', 'scan-face', 'Real Name Authentication'],
     ['msb', 'badge-check', 'MSB Certification'],
   ]
-  if (me?.referred) links.unshift(['agent-access', 'user-check', 'Agent access'])
   const d = modal(
     (me
       ? '<div class="profile"><b class="avatar">' +
@@ -189,12 +188,6 @@ async function render() {
       main.innerHTML = html
       paint = bindPage(markets, render)
     }
-    if (me?.agentAccess) {
-      main.insertAdjacentHTML(
-        'afterbegin',
-        '<p class="note">Demo account · Your referring agent can review your requests and choose simulated contract results. <a class="green" href="#agent-access">Manage access</a></p>',
-      )
-    }
     if (accountsOffline) {
       main.insertAdjacentHTML(
         'afterbegin',
@@ -221,7 +214,6 @@ async function render() {
         }
         if (!valid) return
       }
-      if (path === 'me/agent-access') b.enabled = b.enabled === 'true'
       if (path === 'trades') b.side = submitter.value
       const result = await api(path, ['kyc', 'deposits'].includes(path) ? payload : b)
       if (result.recoveryCode) {
@@ -247,13 +239,11 @@ async function render() {
         } else go(arg && arg !== 'admin' ? arg : 'home')
       } else {
         toast(
-          path === 'me/agent-access'
-            ? 'Agent access updated.'
-            : path.startsWith('auth/')
-              ? 'Password saved.'
-              : path === 'tickets'
-                ? 'Ticket sent.'
-                : 'Submitted for admin review.',
+          path.startsWith('auth/')
+            ? 'Password saved.'
+            : path === 'tickets'
+              ? 'Ticket sent.'
+              : 'Submitted for admin review.',
         )
         await render()
       }
