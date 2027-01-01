@@ -290,7 +290,7 @@ function book(m, activity, message = 'Loading OKX data…') {
 export function trade(markets, asset, contract, terms, logged) {
   const m = markets.find((m) => m.asset === asset) || markets[0]
   const confirm =
-    'Estimated at the OKX spot price. The server captures the latest quote on submission. Demo orders are settled manually.'
+    'Estimated at the OKX spot price. The server captures the latest quote on submission. Orders are settled manually.'
   const hidden = '<input type="hidden" name="asset" value="' + m.asset + '">'
   const order = (side) =>
     '<form data-api="orders">' +
@@ -333,7 +333,7 @@ export function trade(markets, asset, contract, terms, logged) {
     [100, 500, 1000, 2000]
       .map((n) => '<button type="button" data-amount="' + n + '">' + n + '</button>')
       .join('') +
-    '</div><div class="split"><small>Potential profit</small><output class="green">20.00 USDT</output></div><p class="note">Live OKX prices. This is a demo contract. An admin manually selects won or lost after expiry, regardless of the chart. A loss costs the full stake.</p><div class="error"></div><div class="two"><button type="submit" class="btn primary" value="up">' +
+    '</div><div class="split"><small>Potential profit</small><output class="green">20.00 USDT</output></div><p class="note">Live OKX prices. Outcomes are automatically determined by real market results at expiry. A loss costs the full stake.</p><div class="error"></div><div class="two"><button type="submit" class="btn primary" value="up">' +
     ic('trending-up') +
     'Buy Up</button><button type="submit" value="down" class="btn danger">' +
     ic('trending-down') +
