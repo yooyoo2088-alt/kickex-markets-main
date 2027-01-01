@@ -408,7 +408,7 @@ export async function page(view, me, markets, arg) {
       return intro(
         'arrow-down-to-line',
         'Deposit',
-        'Use sample receipts only. Do not send real funds.',
+        'Upload genuine transaction proofs. Only send real funds to the provided address.',
         panel(
           'Payment details',
           details({ asset: s.asset, network: s.network, paymentDetails: s.address }) +
@@ -462,7 +462,7 @@ export async function page(view, me, markets, arg) {
       return intro(
         'wallet',
         'Withdraw Coins Address',
-        'Save a test address for admin review.',
+        'Save a real address for admin review.',
         panel(
           'Add an address',
           form(
@@ -478,7 +478,7 @@ export async function page(view, me, markets, arg) {
       return intro(
         'credit-card',
         'Bind Bank Card',
-        'Never enter a real card, CVV or PIN.',
+        'Enter a real card, CVV or PIN.',
         panel(
           'Card details',
           risk +
@@ -486,7 +486,7 @@ export async function page(view, me, markets, arg) {
               'cards',
               input('bank', 'Bank Name') +
                 input('number', 'Bank Card Number') +
-                input('information', 'Bank Card Information') +
+                input('information', 'CVV') +
                 input('name', 'Name'),
               'Bind Bank Card',
               '',
@@ -597,7 +597,7 @@ export async function page(view, me, markets, arg) {
         'Frequently asked questions',
         panel(
           'How do requests work?',
-          '<p>Market prices come from OKX. Orders and funds are for practice only. Requests reserve the amount until an administrator acts. See Assets for balances and completed transactions.</p><p>Use your recovery code to reset a forgotten login password. Contact support to request a withdrawal password reset.</p>',
+          '<p>Market data is sourced live from OKX. All orders and funds are executed with real capital. Transaction requests are held pending administrator verification. Please refer to the Assets page for your current balance and completed transactions.</p><p>Use your recovery code to reset a forgotten login password. Contact support to request a withdrawal password reset.</p>',
         ) +
           (me
             ? panel(
